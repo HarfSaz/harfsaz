@@ -4,12 +4,13 @@ import { CheckAll as CheckCheck, Sparkles, Settings } from "./ui/icons";
 import {
   aiChat,
   localAiEnabled,
+  AI_SETTINGS_CHANGED,
   aiProofreadInline,
   aiAddDiacritics,
   ChatMessage,
   isTauri,
 } from "../lib/tauri";
-import { CloudError, loginUrl } from "../lib/cloud";
+import { CloudError, loginUrl, openAccountPage } from "../lib/cloud";
 import { useDoc, useSelectedFrame } from "../lib/store";
 import { useSuggestions } from "../lib/suggestions";
 import { getLanguage } from "../lib/languages";
@@ -93,7 +94,8 @@ export function AiPanel() {
     };
     void check();
     window.addEventListener("focus", check);
-    return () => {active = false; window.removeEventListener("focus", check);};
+    window.addEventListener(AI_SETTINGS_CHANGED, check);
+    return () => {active = false; window.removeEventListener("focus", check); window.removeEventListener(AI_SETTINGS_CHANGED, check);};
   }, [syncCloud, settingsOpen]);
 
   /** Turn an AI failure into the right UI: sign-in, upgrade, or a message. */
@@ -246,7 +248,10 @@ export function AiPanel() {
         <div className="ai-setup">
           <strong>A little help with your next draft.</strong>
           Sign in to write, translate, and proofread in Urdu, Persian, Arabic, or English.
-          {isTauri() ? <button onClick={() => setSettingsOpen(true)}>Configure AI →</button>
+          {isTauri() ? <>
+              <button onClick={() => openAccountPage().catch(e => setError(String(e)))}>Sign in to Harfsaz →</button>
+              <button onClick={() => setSettingsOpen(true)}>Use your own API key →</button>
+            </>
             : <a href={loginUrl()} target="_blank" rel="noopener">Sign in to Harfsaz →</a>}
         </div>
       )}

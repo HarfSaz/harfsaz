@@ -224,9 +224,18 @@ fn with_custom_prompt(system: &str) -> String {
 }
 
 fn provider_client() -> Result<reqwest::Client, String> {
+    client_with_timeout(120)
+}
+
+/// Page transcription returns far more text than a chat turn, so it gets longer.
+fn ocr_client() -> Result<reqwest::Client, String> {
+    client_with_timeout(300)
+}
+
+fn client_with_timeout(seconds: u64) -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
-        .timeout(std::time::Duration::from_secs(120))
+        .timeout(std::time::Duration::from_secs(seconds))
         .build()
         .map_err(|_| "Could not initialize AI connection.".into())
 }
@@ -857,7 +866,7 @@ async fn ocr_anthropic(
         }]
     });
 
-    let resp = provider_client()?
+    let resp = ocr_client()?
         .post(&cfg.base_url)
         .header("x-api-key", api_key)
         .header("anthropic-version", ANTHROPIC_VERSION)
@@ -939,7 +948,7 @@ async fn ocr_openai(
         ]}
     ]));
 
-    let resp = provider_client()?
+    let resp = ocr_client()?
         .post(&cfg.base_url)
         .header("authorization", format!("Bearer {api_key}"))
         .header("content-type", "application/json")

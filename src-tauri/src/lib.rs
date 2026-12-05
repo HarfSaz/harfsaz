@@ -162,9 +162,16 @@ fn set_ai_settings(
     let endpoint = endpoint.trim();
     if provider == "custom" {
         let url = reqwest::Url::parse(endpoint).map_err(|_| "Enter a valid chat completions URL.")?;
-        if url.scheme() != "https" || url.host().is_none() || !url.username().is_empty() ||
+        // Plain HTTP only reaches a model server on this machine (Ollama, LM Studio).
+        let loopback = url.host_str().is_some_and(|host| {
+            let host = host.trim_start_matches('[').trim_end_matches(']');
+            host.eq_ignore_ascii_case("localhost") ||
+                host.parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback())
+        });
+        let secure = url.scheme() == "https" || (url.scheme() == "http" && loopback);
+        if !secure || url.host().is_none() || !url.username().is_empty() ||
             url.password().is_some() || url.query().is_some() || url.fragment().is_some() {
-            return Err("Use an HTTPS chat completions URL without credentials, query or fragment.".into());
+            return Err("Use an HTTPS chat completions URL (or http://localhost) without credentials, query or fragment.".into());
         }
         if model.trim().is_empty() {
             return Err("Enter the model ID for your custom endpoint.".into());

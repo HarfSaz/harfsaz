@@ -86,6 +86,9 @@ export function layoutText(
 
 // ---- AI ----
 
+/** Window event fired after the desktop AI settings are saved. */
+export const AI_SETTINGS_CHANGED = "harfsaz-ai-settings";
+
 export function localAiEnabled(): Promise<boolean> {
   return isTauri() ? invoke<boolean>("local_ai_enabled") : Promise.resolve(false);
 }

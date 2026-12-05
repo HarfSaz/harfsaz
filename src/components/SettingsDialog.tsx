@@ -2,7 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useState } from "react";
 import { useUi } from "../lib/ui";
 import { openAccountPage } from "../lib/cloud";
-import { getAiSettings, isTauri, setAiSettings } from "../lib/tauri";
+import { AI_SETTINGS_CHANGED, getAiSettings, isTauri, setAiSettings } from "../lib/tauri";
 
 const PROVIDERS = [
   ["", "Harfsaz AI (hosted)"],
@@ -66,6 +66,7 @@ function DesktopAiSettings({ onSaved }: { onSaved: () => void }) {
     setSaving(true);
     try {
       await setAiSettings(provider, apiKey, model, endpoint, systemPrompt);
+      window.dispatchEvent(new Event(AI_SETTINGS_CHANGED));
       onSaved();
     } catch (error) {
       setError(String(error));
@@ -95,6 +96,7 @@ function DesktopAiSettings({ onSaved }: { onSaved: () => void }) {
         <input className={field} type="password" autoComplete="off" value={apiKey}
           onChange={e => setApiKey(e.target.value)} required={!hasKey}
           placeholder={hasKey ? "Saved key on this device" : "Enter provider key"} />
+        {provider === "custom" && <span className="text-xs text-ink-soft">A server on this computer (Ollama, LM Studio) may use http://localhost and accepts any key.</span>}
       </label>}
       {provider && <>
         <label className="grid gap-1">Model ID
