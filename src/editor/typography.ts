@@ -59,3 +59,25 @@ function setTypography(element: HTMLElement, property: TypographyProperty, value
   element.dataset.harfsazTypography = "";
   element.style.setProperty(property, value);
 }
+
+const TYPOGRAPHY_PROPERTIES: TypographyProperty[] = ["font-family", "font-size", "line-height", "letter-spacing"];
+
+/** Drop scoped typography from `blocks` and from runs inside them that `range`
+ *  touches, so the text follows its frame again. */
+export function clearTypography(blocks: HTMLElement[], range: Range | null): void {
+  const strip = (element: HTMLElement) => {
+    TYPOGRAPHY_PROPERTIES.forEach(property => element.style.removeProperty(property));
+    delete element.dataset.harfsazTypography;
+    if (!element.getAttribute("style")) element.removeAttribute("style");
+    if (element.tagName === "SPAN" && !element.attributes.length) element.replaceWith(...Array.from(element.childNodes));
+  };
+  blocks.forEach(block => {
+    Array.from(block.querySelectorAll<HTMLElement>("[data-harfsaz-typography]"))
+      .filter(run => !range || range.collapsed || range.intersectsNode(run))
+      .forEach(strip);
+    if (block.hasAttribute("data-harfsaz-typography")) strip(block);
+    const cell = block.closest<HTMLElement>("td[data-harfsaz-typography],th[data-harfsaz-typography]");
+    if (cell) strip(cell);
+    block.normalize();
+  });
+}

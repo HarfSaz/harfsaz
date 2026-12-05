@@ -2,6 +2,7 @@ import { tableHtml, editTable } from "../editor/publishing";
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useSelectedFrame } from "../lib/store";
+import { clearTypography } from "../editor/typography";
 import { useUi } from "../lib/ui";
 import { defaultNumerals, editorForFrame, formatList, NumeralStyle, PARAGRAPH_STYLES,
   ParagraphStyle, rangeInEditor, selectedParagraphs, setParagraphNumber, styleParagraph } from "../editor/paragraphs";
@@ -189,6 +190,7 @@ export function ParagraphBar() {
           selection?.removeAllRanges(); selection?.addRange(contents);
         }
         document.execCommand("removeFormat");
+        clearTypography(blocks, original);
         blocks.forEach((b) => {
           delete b.dataset.harfsazStyle;
           ["font-size", "font-weight", "line-height", "margin-block-start", "margin-block-end", "margin-inline-start", "text-indent"].forEach((p) => b.style.removeProperty(p));

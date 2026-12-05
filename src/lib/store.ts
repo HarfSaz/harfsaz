@@ -357,13 +357,24 @@ export const useDoc = create<DocState>((set, get) => {
     })) };
   }),
 
-  updateDocumentTypography: (patch) => set((s) => ({
-    ...snapshot(s),
-    pages: s.pages.map(page => ({
-      ...page,
-      frames: page.frames.map(frame => !frame.kind || frame.kind === "text" ? { ...frame, ...patch } : frame),
-    })),
-  })),
+  // A document default reaches only the frames still following it: a frame the
+  // user gave its own value (a large title, say) keeps that value.
+  updateDocumentTypography: (patch) => set((s) => {
+    const defaults = documentTypography(s.pages);
+    if (!defaults) return s;
+    const keys = (Object.keys(patch) as (keyof FrameTypography)[]).filter(key => patch[key] !== undefined);
+    return {
+      ...snapshot(s),
+      pages: s.pages.map(page => ({
+        ...page,
+        frames: page.frames.map(frame => {
+          if (frame.kind && frame.kind !== "text") return frame;
+          const follows = keys.filter(key => frame[key] === defaults[key]);
+          return follows.length ? { ...frame, ...Object.fromEntries(follows.map(key => [key, patch[key]])) } : frame;
+        }),
+      })),
+    };
+  }),
 
   addPage: () =>
     set((s) => {
@@ -373,8 +384,9 @@ export const useDoc = create<DocState>((set, get) => {
         p.width = previous.width; p.height = previous.height; p.margin = previous.margin ?? 40;
         if (previous.pageNumber) p.pageNumber = { ...previous.pageNumber, value: previous.pageNumber.value + 1 };
         const main = previous.frames.find(f => f.isPageFrame);
-        p.frames[0] = { ...p.frames[0], ...(main ? { fontKey: main.fontKey, fontSize: main.fontSize, lang: main.lang, dir: main.dir, align: main.align } : {}),
-          ...documentTypography(s.pages), text: "", x: p.margin, y: p.margin, width: p.width - 2 * p.margin, height: p.height - 2 * p.margin };
+        p.frames[0] = { ...p.frames[0], ...documentTypography(s.pages),
+          ...(main ? { fontKey: main.fontKey, fontSize: main.fontSize, lineHeight: main.lineHeight, letterSpacing: main.letterSpacing, lang: main.lang, dir: main.dir, align: main.align } : {}),
+          text: "", x: p.margin, y: p.margin, width: p.width - 2 * p.margin, height: p.height - 2 * p.margin };
       }
       return {
         ...snapshot(s),

@@ -100,10 +100,8 @@ export function Toolbar() {
   const defaults = scope === "document" ? documentTypography(pages) : f;
   function formatTypography(property: TypographyProperty, value: string, typographyPatch: Partial<FrameTypography>) {
     const target = typography.current;
-    if (scope === "context" && target && target.host.dataset.frameId === frameId) {
-      applyTypography(target, property, value);
-      return;
-    }
+    if (scope === "context" && target && target.host.dataset.frameId === frameId &&
+        applyTypography(target, property, value)) return;
     if (scope === "document") updateDocumentTypography(typographyPatch);
     else patch(typographyPatch);
   }

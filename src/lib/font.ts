@@ -204,10 +204,17 @@ export function loadNastaliqFont(): Promise<Uint8Array> {
 }
 
 
+const frameFontCache = new WeakMap<object, string[]>();
+
 /** Font registrations needed by a rich-text frame in the editor, sharing and export. */
 export function frameFontKeys(frame: { fontKey: string; html?: string }): string[] {
+  if (!frame.html?.includes("data-harfsaz-typography")) return [frame.fontKey];
+  // Frames are immutable in the store, so one parse per frame version is enough
+  // (this runs for the whole document on every edit).
+  const cached = frameFontCache.get(frame);
+  if (cached) return cached;
   const keys = [frame.fontKey];
-  if (!frame.html?.includes("data-harfsaz-typography")) return keys;
+  frameFontCache.set(frame, keys);
   const template = document.createElement("template");
   template.innerHTML = frame.html;
   template.content.querySelectorAll<HTMLElement>("[data-harfsaz-typography]").forEach(element => {

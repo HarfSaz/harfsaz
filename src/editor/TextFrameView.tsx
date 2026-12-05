@@ -53,7 +53,7 @@ export function TextFrameView({ pageId, frame }: { pageId: string; frame: TextFr
 
   // Register the @font-face so the edit layer renders this family.
   useEffect(() => {
-    void ensureAllDocumentFonts(frameFontKeys(frame));
+    ensureAllDocumentFonts(frameFontKeys(frame)).catch(() => {});
   }, [frame.fontKey, frame.html]);
 
   // Rich editor change: store both the HTML (rich) and plain text (AI/count).
