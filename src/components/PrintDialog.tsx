@@ -54,6 +54,14 @@ export function PrintDialog() {
     if (!open) return;
     setError(null);
     setStatus(null);
+    // Start from the document's own paper (Page setup), not always A4 portrait.
+    const first = useDoc.getState().pages[0];
+    if (first) {
+      const landscape = first.width > first.height;
+      const [w, h] = landscape ? [first.height, first.width] : [first.width, first.height];
+      const match = Object.keys(PAGE_SIZES).find((key) => PAGE_SIZES[key].w === w && PAGE_SIZES[key].h === h);
+      if (match) { setSize(match); setOrientation(landscape ? "landscape" : "portrait"); }
+    }
     listPrinters()
       .then((list) => {
         setPrinters(list);
