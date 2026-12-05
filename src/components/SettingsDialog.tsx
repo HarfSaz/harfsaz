@@ -106,7 +106,7 @@ function DesktopAiSettings({ onSaved }: { onSaved: () => void }) {
         <label className="grid gap-1">Custom system instructions for chat and writing
           <textarea className={field} rows={3} value={systemPrompt} onChange={e => setSystemPrompt(e.target.value)} />
         </label>
-        <p className="text-xs text-ink-soft">AI requests go directly to the selected provider using your account and its billing.</p>
+        <p className="text-xs text-ink-soft">AI requests go directly to the selected provider using your account and its billing. Your own provider is used while you are signed in to Harfsaz (a free account is enough).</p>
       </>}
       <button className="justify-self-start rounded-lg bg-accent px-4 py-2 text-white" type="submit">
         {saving ? "Saving…" : "Save AI settings"}

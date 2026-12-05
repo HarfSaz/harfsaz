@@ -248,9 +248,10 @@ export function AiPanel() {
         <div className="ai-setup">
           <strong>A little help with your next draft.</strong>
           Sign in to write, translate, and proofread in Urdu, Persian, Arabic, or English.
+          {isTauri() && " A free account also lets you use your own API key."}
           {isTauri() ? <>
               <button onClick={() => openAccountPage().catch(e => setError(String(e)))}>Sign in to Harfsaz →</button>
-              <button onClick={() => setSettingsOpen(true)}>Use your own API key →</button>
+              <button onClick={() => setSettingsOpen(true)}>Set up your own API key →</button>
             </>
             : <a href={loginUrl()} target="_blank" rel="noopener">Sign in to Harfsaz →</a>}
         </div>

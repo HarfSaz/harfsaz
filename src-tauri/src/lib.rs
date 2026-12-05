@@ -34,28 +34,38 @@ fn layout_text(
     shaping::layout_text(&text, &font_bytes, font_size, frame_width, &align)
 }
 
+/// Using your own AI provider needs a Harfsaz account (any plan) on this device.
+fn require_account(app: &tauri::AppHandle) -> Result<(), String> {
+    if account::signed_in(app) { Ok(()) } else { Err("Sign in to Harfsaz to use your own AI provider.".into()) }
+}
+
 /// Run an AI task (write / proofread / translate / layout) via Claude.
 #[tauri::command]
-async fn ai_task(req: AiRequest) -> Result<AiResponse, String> {
+async fn ai_task(app: tauri::AppHandle, req: AiRequest) -> Result<AiResponse, String> {
+    require_account(&app)?;
     ai::run_task(req).await
 }
 
 /// Multi-turn chat with conversation context (the AI panel's chat thread).
 #[tauri::command]
 async fn ai_chat(
+    app: tauri::AppHandle,
     messages: Vec<ai::ChatMessage>,
     system: String,
 ) -> Result<ai::AiResponse, String> {
+    require_account(&app)?;
     ai::chat(messages, system).await
 }
 
 /// Add diacritics/harakat (تشكيل) to RTL text for the given base language.
 #[tauri::command]
 async fn ai_add_diacritics(
+    app: tauri::AppHandle,
     text: String,
     lang: String,
     model: Option<String>,
 ) -> Result<ai::AiResponse, String> {
+    require_account(&app)?;
     ai::add_diacritics(text, lang, model).await
 }
 
@@ -63,12 +73,14 @@ async fn ai_add_diacritics(
 /// for the selection AI menu.
 #[tauri::command]
 async fn ai_transform(
+    app: tauri::AppHandle,
     text: String,
     action: String,
     instruction: Option<String>,
     lang: Option<String>,
     model: Option<String>,
 ) -> Result<ai::AiResponse, String> {
+    require_account(&app)?;
     ai::transform(text, action, instruction, lang, model).await
 }
 
@@ -76,9 +88,11 @@ async fn ai_transform(
 /// non-destructive highlighting (accept/reject per suggestion).
 #[tauri::command]
 async fn ai_proofread_inline(
+    app: tauri::AppHandle,
     text: String,
     model: Option<String>,
 ) -> Result<ai::ProofreadResult, String> {
+    require_account(&app)?;
     ai::proofread_inline(text, model).await
 }
 
@@ -88,6 +102,7 @@ async fn ai_proofread_inline(
 /// MIME type. `mode` is "plain" or "layout"; `diacritics` adds aerab.
 #[tauri::command]
 async fn ai_ocr(
+    app: tauri::AppHandle,
     data: String,
     media_type: String,
     lang: String,
@@ -96,6 +111,7 @@ async fn ai_ocr(
     instruction: Option<String>,
     model: Option<String>,
 ) -> Result<ai::OcrResult, String> {
+    require_account(&app)?;
     ai::ocr(data, media_type, lang, mode, diacritics, instruction, model).await
 }
 
@@ -204,10 +220,12 @@ fn clear_ai_key() -> Result<(), String> {
     settings::save(&current)
 }
 
+/// Own-key AI is used only when a provider is saved AND the user is signed in;
+/// otherwise the app falls back to hosted AI (which asks them to sign in).
 #[tauri::command]
-fn local_ai_enabled() -> bool {
+fn local_ai_enabled(app: tauri::AppHandle) -> bool {
     let current = settings::load();
-    !current.provider.is_empty() && ai::is_configured()
+    !current.provider.is_empty() && ai::is_configured() && account::signed_in(&app)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

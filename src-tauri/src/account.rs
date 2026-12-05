@@ -26,6 +26,11 @@ fn load(app: &tauri::AppHandle) -> Option<Session> {
     let s: Session = serde_json::from_slice(&fs::read(session_path(app).ok()?).ok()?).ok()?;
     if s.origin == origin() { Some(s) } else { None }
 }
+/// Whether this device holds a Harfsaz session. No network: a session the
+/// server has revoked is removed by the next `status` check.
+pub fn signed_in(app: &tauri::AppHandle) -> bool {
+    load(app).is_some()
+}
 fn save(app: &tauri::AppHandle, session: &Session) -> Result<(), String> {
     use std::io::Write;
     let path = session_path(app)?;
