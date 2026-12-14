@@ -19,14 +19,14 @@ import { FONTS, FONT_STYLE_ORDER, getFont } from "../lib/font";
 import { LANGUAGES, languagePatch } from "../lib/languages";
 import { editorForFrame, rangeInEditor, selectedParagraphs } from "../editor/paragraphs";
 import { applyTypography, TypographyProperty, TypographyTarget } from "../editor/typography";
-import { applyFormat, applyAlign } from "../editor/format";
+import { applyFormat, applyAlign, queryFormat } from "../editor/format";
 
 const FONT_OPTIONS: SelectOption[] = FONT_STYLE_ORDER.flatMap((style) =>
-  FONTS.filter((f) => f.style === style).map((f) => ({
-    value: f.key,
-    label: f.label,
-    group: style,
-  }))
+FONTS.filter((f) => f.style === style).map((f) => ({
+  value: f.key,
+  label: f.label,
+  group: style,
+}))
 );
 
 const LANG_OPTIONS: SelectOption[] = LANGUAGES.map((l) => ({
@@ -37,9 +37,9 @@ const LANG_OPTIONS: SelectOption[] = LANGUAGES.map((l) => ({
 
 const ALIGNS: { v: TextFrame["align"]; icon: React.ReactNode; tip: string }[] = [
   { v: "right", icon: <AlignRight size={16} />, tip: "Align right" },
-  { v: "center", icon: <AlignCenter size={16} />, tip: "Align center" },
-  { v: "left", icon: <AlignLeft size={16} />, tip: "Align left" },
-  { v: "justify", icon: <AlignJustify size={16} />, tip: "Justify" },
+{ v: "center", icon: <AlignCenter size={16} />, tip: "Align center" },
+{ v: "left", icon: <AlignLeft size={16} />, tip: "Align left" },
+{ v: "justify", icon: <AlignJustify size={16} />, tip: "Justify" },
 ];
 
 /** Main format toolbar — InPage's format ribbon, modernized into clean groups. */
@@ -48,6 +48,13 @@ export function Toolbar() {
   const updateFrame = useDoc((s) => s.updateFrame);
   const f = sel?.frame;
   const dis = !sel || (f?.kind !== undefined && f.kind !== "text");
+
+  const [selFormats, setSelFormats] = useState({
+    bold: false,
+    italic: false,
+    underline: false,
+    hasSelection: false,
+  });
 
   const patch = (p: Partial<TextFrame>) => sel && updateFrame(sel.page.id, sel.frame.id, p);
 
@@ -58,13 +65,28 @@ export function Toolbar() {
   const updateDocumentTypography = useDoc(s => s.updateDocumentTypography);
   const [metrics, setMetrics] = useState<{ font: string; size: number; leading: number; spacing: number } | null>(null);
   const frameId = f?.id;
+
   useEffect(() => {
     function track() {
       const host = frameId && editorForFrame(frameId);
       const selection = window.getSelection();
       const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+
       if (host && range && rangeInEditor(host, range)) {
         typography.current = { host, range: range.cloneRange() };
+
+        // Selection ke bold/italic/underline format track karein
+        if (!selection?.isCollapsed) {
+          setSelFormats({
+            bold: queryFormat("bold"),
+                        italic: queryFormat("italic"),
+                        underline: queryFormat("underline"),
+                        hasSelection: true,
+          });
+        } else {
+          setSelFormats({ bold: false, italic: false, underline: false, hasSelection: false });
+        }
+
         const start = range.startContainer;
         const element = start instanceof Element ? start : start.parentElement;
         if (element) {
@@ -74,44 +96,51 @@ export function Toolbar() {
           const paragraphCss = getComputedStyle(block);
           setMetrics({
             font: FONTS.find(font => font.cssFamily === css.fontFamily.split(",")[0].trim().replace(/^["']|["']$/g, ""))?.key ?? "",
-            size,
-            leading: parseFloat(paragraphCss.lineHeight) / parseFloat(paragraphCss.fontSize) || 1.7,
-            spacing: parseFloat(css.letterSpacing) || 0,
+                     size,
+                     leading: parseFloat(paragraphCss.lineHeight) / parseFloat(paragraphCss.fontSize) || 1.7,
+                     spacing: parseFloat(css.letterSpacing) || 0,
           });
         }
       } else if (!toolbar.current?.contains(document.activeElement) &&
-          !document.activeElement?.closest("[role=listbox],[role=option]")) {
+        !document.activeElement?.closest("[role=listbox],[role=option]")) {
         typography.current = null;
-        setMetrics(null);
-      }
+      setMetrics(null);
+      setSelFormats({ bold: false, italic: false, underline: false, hasSelection: false });
+        }
     }
+
     typography.current = null;
     setMetrics(null);
+    setSelFormats({ bold: false, italic: false, underline: false, hasSelection: false });
     document.addEventListener("selectionchange", track);
     document.addEventListener("focusin", track);
+    document.addEventListener("harfsaz-format", track);
     track();
+
     return () => {
       document.removeEventListener("selectionchange", track);
       document.removeEventListener("focusin", track);
+      document.removeEventListener("harfsaz-format", track);
     };
   }, [frameId]);
 
   const current = scope === "context" ? metrics : null;
   const defaults = scope === "document" ? documentTypography(pages) : f;
+
   function formatTypography(property: TypographyProperty, value: string, typographyPatch: Partial<FrameTypography>) {
     const target = typography.current;
     if (scope === "context" && target && target.host.dataset.frameId === frameId &&
-        applyTypography(target, property, value)) return;
+      applyTypography(target, property, value)) return;
     if (scope === "document") updateDocumentTypography(typographyPatch);
     else patch(typographyPatch);
   }
+
   const setSize = (n: number) => {
     const size = Math.max(8, Math.min(400, n));
     formatTypography("font-size", `${size}px`, { fontSize: size });
   };
 
-  // True when text is currently selected inside an editor — so format applies to
-  // the selection (rich text). Otherwise we fall back to frame-level styling.
+  // True when text is currently selected inside an editor
   const hasSelection = () => {
     const s = window.getSelection();
     return !!s && s.rangeCount > 0 && !s.isCollapsed;
@@ -123,7 +152,7 @@ export function Toolbar() {
     frameKey: "bold" | "italic" | "underline"
   ) => {
     if (hasSelection() && applyFormat(cmd)) {
-      // re-emit handled by editor onInput; nothing else to do
+      // re-emit handled by editor onInput
     } else {
       patch({ [frameKey]: !f?.[frameKey] } as Partial<TextFrame>);
     }
@@ -131,6 +160,7 @@ export function Toolbar() {
 
   const colorSelection = useRef<ColorSelection | null>(null);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
+
   useEffect(() => {
     setSelectedColor(null);
     const track = () => {
@@ -140,19 +170,18 @@ export function Toolbar() {
       const element = node.nodeType === Node.ELEMENT_NODE ? node as HTMLElement : node.parentElement;
       if (element) setSelectedColor(window.getComputedStyle(element).color);
     };
-    document.addEventListener("selectionchange", track);
-    return () => document.removeEventListener("selectionchange", track);
+      document.addEventListener("selectionchange", track);
+      return () => document.removeEventListener("selectionchange", track);
   }, [f?.id, f?.color]);
+
   const colorCmd = (value: string) => {
     if (colorSelection.current) {
       if (applySelectionColor(colorSelection.current, value)) setSelectedColor(value);
-    }
-    else patch({ color: value });
+    } else patch({ color: value });
     colorSelection.current = null;
   };
 
-  // Alignment is always per-paragraph in the rich editor (the caret's line);
-  // fall back to frame-level only when no editor is focused.
+  // Alignment is always per-paragraph in the rich editor
   const alignCmd = (a: TextFrame["align"]) => {
     const inEditor = !!document.activeElement?.closest?.(".text-frame-edit");
     if (inEditor && applyAlign(a)) return;
@@ -164,136 +193,150 @@ export function Toolbar() {
 
   return (
     <div ref={toolbar} aria-label="Text formatting" className="format-toolbar flex shrink-0 items-center gap-3 overflow-x-auto border-b border-line bg-surface px-5 py-3">
-      {/* Language / keyboard */}
-      <Group label="Language">
-        <Select
-          ariaLabel="Language"
-          value={f?.lang ?? "ur"}
-          disabled={dis}
-          onChange={(code) => patch(languagePatch(code as any))}
-          options={LANG_OPTIONS}
-          className="w-[150px]"
-        />
-      </Group>
+    {/* Language / keyboard */}
+    <Group label="Language">
+    <Select
+    ariaLabel="Language"
+    value={f?.lang ?? "ur"}
+    disabled={dis}
+    onChange={(code) => patch(languagePatch(code as any))}
+    options={LANG_OPTIONS}
+    className="w-[150px]"
+    />
+    </Group>
 
-      <Group label="Apply typography to">
-        <select aria-label="Typography scope" value={scope} onChange={e => setScope(e.target.value)}
-          className="h-8 rounded-lg border border-line bg-paper px-2 text-xs">
-          <option value="context">Selection or paragraph</option>
-          <option value="frame">Frame defaults</option>
-          <option value="document">Document defaults</option>
-        </select>
-      </Group>
+    <Group label="Apply typography to">
+    <select aria-label="Typography scope" value={scope} onChange={e => setScope(e.target.value)}
+    className="h-8 rounded-lg border border-line bg-paper px-2 text-xs">
+    <option value="context">Selection or paragraph</option>
+    <option value="frame">Frame defaults</option>
+    <option value="document">Document defaults</option>
+    </select>
+    </Group>
 
-      {/* Font */}
-      <Group label="Font">
-        <Select
-          ariaLabel="Font"
-          value={current?.font || defaults?.fontKey || "noto-nastaliq"}
-          disabled={dis}
-          onChange={(v) => formatTypography("font-family", `"${getFont(v).cssFamily}", serif`, { fontKey: v })}
-          options={FONT_OPTIONS}
-          className="w-[170px]"
-        />
-      </Group>
+    {/* Font */}
+    <Group label="Font">
+    <Select
+    ariaLabel="Font"
+    value={current?.font || defaults?.fontKey || "noto-nastaliq"}
+    disabled={dis}
+    onChange={(v) => formatTypography("font-family", `"${getFont(v).cssFamily}", serif`, { fontKey: v })}
+    options={FONT_OPTIONS}
+    className="w-[170px]"
+    />
+    </Group>
 
-      {/* Size */}
-      <Group label="Size">
-        <div className="flex h-8 items-center rounded-lg border border-line bg-paper/60">
-          <button
-            disabled={dis}
-            aria-label="Decrease font size"
-            onClick={() => setSize((current?.size ?? defaults?.fontSize ?? 32) - 2)}
-            className="flex h-full w-7 items-center justify-center rounded-l-lg text-ink-soft transition-colors hover:bg-paper-edge hover:text-ink disabled:opacity-45"
-          >
-            <Minus size={14} />
-          </button>
-          <MetricInput
-            aria-label="Font size"
-            value={current?.size ?? defaults?.fontSize ?? 32}
-            disabled={dis}
-            onCommit={setSize}
-            className="h-full w-10 border-x border-line bg-transparent text-center text-[13px] font-semibold tabular-nums outline-none disabled:opacity-45 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-          />
-          <button
-            disabled={dis}
-            aria-label="Increase font size"
-            onClick={() => setSize((current?.size ?? defaults?.fontSize ?? 32) + 2)}
-            className="flex h-full w-7 items-center justify-center rounded-r-lg text-ink-soft transition-colors hover:bg-paper-edge hover:text-ink disabled:opacity-45"
-          >
-            <Plus size={14} />
-          </button>
-        </div>
-      </Group>
+    {/* Size */}
+    <Group label="Size">
+    <div className="flex h-8 items-center rounded-lg border border-line bg-paper/60">
+    <button
+    disabled={dis}
+    aria-label="Decrease font size"
+    onClick={() => setSize((current?.size ?? defaults?.fontSize ?? 32) - 2)}
+    className="flex h-full w-7 items-center justify-center rounded-l-lg text-ink-soft transition-colors hover:bg-paper-edge hover:text-ink disabled:opacity-45"
+    >
+    <Minus size={14} />
+    </button>
+    <MetricInput
+    aria-label="Font size"
+    value={current?.size ?? defaults?.fontSize ?? 32}
+    disabled={dis}
+    onCommit={setSize}
+    className="h-full w-10 border-x border-line bg-transparent text-center text-[13px] font-semibold tabular-nums outline-none disabled:opacity-45 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+    />
+    <button
+    disabled={dis}
+    aria-label="Increase font size"
+    onClick={() => setSize((current?.size ?? defaults?.fontSize ?? 32) + 2)}
+    className="flex h-full w-7 items-center justify-center rounded-r-lg text-ink-soft transition-colors hover:bg-paper-edge hover:text-ink disabled:opacity-45"
+    >
+    <Plus size={14} />
+    </button>
+    </div>
+    </Group>
 
-      <Group label="Color">
-        <ColorButton value={selectedColor ?? f?.color ?? "#262722"} disabled={dis} title="Text color"
-          onOpen={() => { colorSelection.current = f ? captureColorSelection(f.id) : null; }} onChange={colorCmd} />
-      </Group>
+    <Group label="Color">
+    <ColorButton value={selectedColor ?? f?.color ?? "#262722"} disabled={dis} title="Text color"
+    onOpen={() => { colorSelection.current = f ? captureColorSelection(f.id) : null; }} onChange={colorCmd} />
+    </Group>
 
-      <Divider />
+    <Divider />
 
-      {/* Style + color — applies to selection if any, else the whole frame */}
-      <Segment onMouseDown={keepSelection}>
-        <Toggle active={!!f?.bold} disabled={dis} tip="Bold (selection or frame)" onClick={() => styleCmd("bold", "bold")}>
-          <TypeGlyph letter="B" bold />
-        </Toggle>
-        <Toggle active={!!f?.italic} disabled={dis} tip="Italic" onClick={() => styleCmd("italic", "italic")}>
-          <TypeGlyph letter="I" italic />
-        </Toggle>
-        <Toggle active={!!f?.underline} disabled={dis} tip="Underline" onClick={() => styleCmd("underline", "underline")}>
-          <TypeGlyph letter="U" underline />
-        </Toggle>
+    {/* Style — applies to selection if any, else the whole frame */}
+    <Segment onMouseDown={keepSelection}>
+    <Toggle
+    active={selFormats.hasSelection ? selFormats.bold : !!f?.bold}
+    disabled={dis}
+    tip="Bold (selection or frame)"
+    onClick={() => styleCmd("bold", "bold")}
+    >
+    <TypeGlyph letter="B" bold />
+    </Toggle>
+    <Toggle
+    active={selFormats.hasSelection ? selFormats.italic : !!f?.italic}
+    disabled={dis}
+    tip="Italic"
+    onClick={() => styleCmd("italic", "italic")}
+    >
+    <TypeGlyph letter="I" italic />
+    </Toggle>
+    <Toggle
+    active={selFormats.hasSelection ? selFormats.underline : !!f?.underline}
+    disabled={dis}
+    tip="Underline"
+    onClick={() => styleCmd("underline", "underline")}
+    >
+    <TypeGlyph letter="U" underline />
+    </Toggle>
+    </Segment>
 
-      </Segment>
+    {/* Alignment — applies to the current paragraph(s) */}
+    <Segment onMouseDown={keepSelection}>
+    {ALIGNS.map((a) => (
+      <IconTip key={a.v} label={a.tip}>
+      <button
+      disabled={dis}
+      aria-label={a.tip}
+      onClick={() => alignCmd(a.v)}
+      className="flex h-7 w-7 items-center justify-center rounded-md text-ink transition-colors hover:bg-paper-edge disabled:opacity-45"
+      >
+      {a.icon}
+      </button>
+      </IconTip>
+    ))}
+    </Segment>
 
-      {/* Alignment — applies to the current paragraph(s), not the whole frame */}
-      <Segment onMouseDown={keepSelection}>
-        {ALIGNS.map((a) => (
-          <IconTip key={a.v} label={a.tip}>
-            <button
-              disabled={dis}
-              aria-label={a.tip}
-              onClick={() => alignCmd(a.v)}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-ink transition-colors hover:bg-paper-edge disabled:opacity-45"
-            >
-              {a.icon}
-            </button>
-          </IconTip>
-        ))}
-      </Segment>
+    <Divider />
 
-      <Divider />
+    <Group label="Text direction">
+    <Select ariaLabel="Text direction" value={f?.dir ?? "rtl"} disabled={dis}
+    onChange={(dir) => patch({ dir: dir as "rtl" | "ltr" })}
+    options={[{ value: "rtl", label: "← RTL" }, { value: "ltr", label: "LTR →" }]} className="w-[88px]" />
+    </Group>
 
-      <Group label="Text direction">
-        <Select ariaLabel="Text direction" value={f?.dir ?? "rtl"} disabled={dis}
-          onChange={(dir) => patch({ dir: dir as "rtl" | "ltr" })}
-          options={[{ value: "rtl", label: "← RTL" }, { value: "ltr", label: "LTR →" }]} className="w-[88px]" />
-      </Group>
-
-      {/* Spacing */}
-      <Group label="Line height">
-        <Stepper
-          icon={<LineHeight size={13} className="text-ink-soft" />}
-          tip="Paragraph line spacing"
-          value={current?.leading ?? defaults?.lineHeight ?? 1.7}
-          step={0.1}
-          min={1}
-          max={4}
-          disabled={dis}
-          onChange={(n) => formatTypography("line-height", String(n), { lineHeight: n })}
-        />
-      </Group>
-      <Group label="Letter spacing">
-        <Stepper
-          icon={<LetterSpacing size={13} className="text-ink-soft" />}
-          tip="Letter spacing in pixels"
-          value={current?.spacing ?? defaults?.letterSpacing ?? 0}
-          step={0.5}
-          disabled={dis}
-          onChange={(n) => formatTypography("letter-spacing", `${n}px`, { letterSpacing: n })}
-        />
-      </Group>
+    {/* Spacing */}
+    <Group label="Line height">
+    <Stepper
+    icon={<LineHeight size={13} className="text-ink-soft" />}
+    tip="Paragraph line spacing"
+    value={current?.leading ?? defaults?.lineHeight ?? 1.7}
+    step={0.1}
+    min={1}
+    max={4}
+    disabled={dis}
+    onChange={(n) => formatTypography("line-height", String(n), { lineHeight: n })}
+    />
+    </Group>
+    <Group label="Letter spacing">
+    <Stepper
+    icon={<LetterSpacing size={13} className="text-ink-soft" />}
+    tip="Letter spacing in pixels"
+    value={current?.spacing ?? defaults?.letterSpacing ?? 0}
+    step={0.5}
+    disabled={dis}
+    onChange={(n) => formatTypography("letter-spacing", `${n}px`, { letterSpacing: n })}
+    />
+    </Group>
     </div>
   );
 }
@@ -302,8 +345,8 @@ export function Toolbar() {
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex shrink-0 flex-col gap-1">
-      <span className="px-0.5 text-[10px] font-medium tracking-wide text-ink-soft">{label}</span>
-      <div className="flex h-8 items-center">{children}</div>
+    <span className="px-0.5 text-[10px] font-medium tracking-wide text-ink-soft">{label}</span>
+    <div className="flex h-8 items-center">{children}</div>
     </div>
   );
 }
@@ -318,7 +361,7 @@ function Segment({
 }) {
   return (
     <div className="mt-[18px] flex h-8 items-center gap-0.5 rounded-lg border border-line bg-paper/60 px-1" onMouseDown={onMouseDown}>
-      {children}
+    {children}
     </div>
   );
 }
@@ -349,19 +392,19 @@ function Stepper({
 }) {
   return (
     <IconTip label={tip}>
-      <div className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-paper/60 px-2.5">
-        {icon}
-        <MetricInput
-          aria-label={tip}
-          step={step}
-          min={min}
-          max={max}
-          value={value}
-          disabled={disabled}
-          onCommit={onChange}
-          className="w-9 bg-transparent text-center text-[13px] font-medium tabular-nums outline-none disabled:opacity-45 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-        />
-      </div>
+    <div className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-paper/60 px-2.5">
+    {icon}
+    <MetricInput
+    aria-label={tip}
+    step={step}
+    min={min}
+    max={max}
+    value={value}
+    disabled={disabled}
+    onCommit={onChange}
+    className="w-9 bg-transparent text-center text-[13px] font-medium tabular-nums outline-none disabled:opacity-45 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+    />
+    </div>
     </IconTip>
   );
 }
@@ -381,16 +424,16 @@ function Toggle({
 }) {
   return (
     <IconTip label={tip}>
-      <button
-        aria-label={tip}
-        aria-pressed={active}
-        data-active={active}
-        disabled={disabled}
-        onClick={onClick}
-        className="flex h-7 w-7 items-center justify-center rounded-md text-ink transition-colors hover:bg-paper-edge disabled:opacity-45 data-[active=true]:bg-accent data-[active=true]:text-white"
-      >
-        {children}
-      </button>
+    <button
+    aria-label={tip}
+    aria-pressed={active}
+    data-active={active}
+    disabled={disabled}
+    onClick={onClick}
+    className="flex h-7 w-7 items-center justify-center rounded-md text-ink transition-colors hover:bg-paper-edge disabled:opacity-45 data-[active=true]:bg-accent data-[active=true]:text-white"
+    >
+    {children}
+    </button>
     </IconTip>
   );
 }
@@ -401,14 +444,14 @@ function MetricInput({ value, onCommit, ...props }: Omit<React.InputHTMLAttribut
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   return <input {...props} type="number" value={draft ?? Number(value.toFixed(2))}
-    onChange={e => setDraft(e.target.value)}
-    onKeyDown={e => {
-      if (e.key === "Enter") e.currentTarget.blur();
-      if (e.key === "Escape") setDraft(null);
-    }}
-    onBlur={e => {
-      const next = e.currentTarget.valueAsNumber;
-      setDraft(null);
-      if (draft !== null && Number.isFinite(next) && next >= Number(props.min ?? -Infinity) && next <= Number(props.max ?? Infinity)) onCommit(next);
-    }} />;
+  onChange={e => setDraft(e.target.value)}
+  onKeyDown={e => {
+    if (e.key === "Enter") e.currentTarget.blur();
+    if (e.key === "Escape") setDraft(null);
+  }}
+  onBlur={e => {
+    const next = e.currentTarget.valueAsNumber;
+    setDraft(null);
+    if (draft !== null && Number.isFinite(next) && next >= Number(props.min ?? -Infinity) && next <= Number(props.max ?? Infinity)) onCommit(next);
+  }} />;
 }

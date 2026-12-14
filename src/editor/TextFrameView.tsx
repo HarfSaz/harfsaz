@@ -1,9 +1,8 @@
 import { useEffect } from "react";
 import { TextFrame, useDoc } from "../lib/store";
-import { GlyphRenderer } from "./GlyphRenderer";
 import { SuggestionLayer } from "./SuggestionLayer";
 import { needsRichLayout } from "./paragraphs";
-import { RichEditor } from "./RichEditor";
+import { CanvasRichEditor } from "./CanvasRichEditor";
 import { ResizeHandles } from "./ResizeHandles";
 import { useFrameTransform } from "./useFrameTransform";
 import { Shape } from "./shapes";
@@ -160,38 +159,28 @@ export function TextFrameView({ pageId, frame }: { pageId: string; frame: TextFr
       }}
       onMouseDown={() => selectFrame(frame.id)}
     >
-      {mode === "edit" && hasSuggestions ? (
-        // Inline review mode: highlighted spans with accept/reject popovers.
-        <SuggestionLayer
-          frameId={frame.id}
-          text={frame.text}
-          fontSize={frame.fontSize}
-          fontFamily={fontFamily}
-          onApply={applyCorrection}
-        />
-      ) : mode === "edit" || needsRichLayout(frame.html) ? (
-        <RichEditor
-          frameId={frame.id}
-          readOnly={mode === "preview"}
-          html={frame.html}
-          fallbackText={frame.text}
-          phonetic={phonetic}
-          lang={frame.lang}
-          dir={frame.dir}
-          phoneticMap={getLanguage(frame.lang).phoneticMap}
-          style={textStyle}
-          onChange={handleRichChange}
-          revision={revision}
-        />
-      ) : (
-        <GlyphRenderer
-          text={frame.text}
-          fontSize={frame.fontSize}
-          width={frame.width}
-          height={frame.height}
-          fontKey={frame.fontKey}
-          align={frame.align}
-        />
+    {mode === "edit" && hasSuggestions ? (
+      <SuggestionLayer
+      frameId={frame.id}
+      text={frame.text}
+      fontSize={frame.fontSize}
+      fontFamily={fontFamily}
+      onApply={applyCorrection}
+      />
+    ) : (
+      <CanvasRichEditor
+      frameId={frame.id}
+      readOnly={mode === "preview"}
+      html={frame.html}
+      fallbackText={frame.text}
+      phonetic={phonetic}
+      lang={frame.lang}
+      dir={frame.dir}
+      phoneticMap={getLanguage(frame.lang).phoneticMap}
+      style={textStyle}
+      onChange={handleRichChange}
+      revision={revision}
+      />
       )}
 
       {/* Move grip + resize handles for selected non-page text frames. The grip

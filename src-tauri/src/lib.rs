@@ -7,6 +7,7 @@ mod inpage;
 mod printing;
 mod settings;
 mod shaping;
+mod shaper;
 
 use ai::{AiRequest, AiResponse};
 use shaping::{RenderLayout, ShapedRun};
@@ -18,7 +19,6 @@ use shaping::{RenderLayout, ShapedRun};
 fn shape_text(text: String, font_bytes: Vec<u8>, font_size: f32) -> Result<ShapedRun, String> {
     shaping::shape_text(&text, &font_bytes, font_size)
 }
-
 /// Lay out text into a frame and return positioned vector glyphs (SVG paths) —
 /// the print-grade render path.
 #[tauri::command]
@@ -252,8 +252,13 @@ pub fn run() {
             get_ai_settings,
             set_ai_settings,
             local_ai_enabled,
-            clear_ai_key
+            clear_ai_key,
+            get_shaped_glyph_paths,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Harfsaz");
+}
+#[tauri::command]
+fn get_shaped_glyph_paths(text: String, _dir: Option<String>) -> Result<Vec<shaper::GlyphPath>, String> {
+    shaper::shape_to_glyph_paths(&text)
 }

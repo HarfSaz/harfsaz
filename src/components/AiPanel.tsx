@@ -348,7 +348,7 @@ export function AiPanel() {
           </button>
           <button
             className="flex items-center gap-1 rounded-md border border-accent px-2 py-1 text-[11px] font-medium text-accent-deep hover:bg-paper-edge disabled:opacity-40"
-            disabled={proofBusy || busy || keyOk !== true || !sel?.frame.text.trim()}
+            disabled={proofBusy || busy || keyOk !== true || !(sel?.frame.text || "").trim()}
             onClick={proofread}
             title={sel ? "Find spelling and grammar issues in this frame" : "Select a frame first"}
           >
@@ -357,7 +357,7 @@ export function AiPanel() {
           </button>
             <button
               className="rounded-md border border-line px-2 py-1 text-[11px] font-medium text-ink hover:bg-paper-edge disabled:opacity-40"
-              disabled={!canDiacritize || busy || proofBusy || keyOk !== true || !sel?.frame.text.trim()}
+              disabled={!canDiacritize || busy || proofBusy || keyOk !== true || !(sel?.frame.text || "").trim()}
               onClick={addDiacritics}
               title={canDiacritize ? "Add short-vowel marks (aerab / harakat)" : "Available for Urdu, Arabic, and Persian text"}
             >
@@ -373,7 +373,7 @@ export function AiPanel() {
             {QUICK.map((q) => (
               <button
                 key={q.label}
-                disabled={busy || proofBusy || keyOk !== true || !sel?.frame.text.trim()}
+                disabled={busy || proofBusy || keyOk !== true || !(sel?.frame.text || "").trim()}
                 onClick={() => quick(q)}
                 className="rounded-md border border-line px-2 py-1 text-[11px] text-ink hover:border-accent/60 hover:bg-paper-edge disabled:opacity-40"
               >

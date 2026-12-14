@@ -30,7 +30,7 @@ export function StatusBar() {
 
   const words = pages
     .flatMap((p) => p.frames)
-    .map((fr) => fr.text.trim())
+    .map((fr) => (fr.text || "").trim())
     .filter(Boolean)
     .reduce((sum, t) => sum + t.split(/\s+/).length, 0);
 

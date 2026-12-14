@@ -56,7 +56,10 @@ export function SelectionMenu() {
     if (!host || host.getAttribute("contenteditable") !== "true") return null;
     const text = s.toString().trim();
     if (!text) return null;
-    const rect = range.getBoundingClientRect();
+    const canvasHost = host as HTMLElement & {
+      __canvasSelectionRect?: () => DOMRect | null;
+    };
+    const rect = canvasHost.__canvasSelectionRect?.() ?? range.getBoundingClientRect();
     const lang = (host as HTMLElement).getAttribute("lang") || "ur";
     return { host: host as HTMLElement, range: range.cloneRange(), text, anchor: { x: rect.left + rect.width / 2, y: rect.top }, lang };
   }
