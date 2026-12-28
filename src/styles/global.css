@@ -149,6 +149,25 @@ body.harfsaz-exporting .text-frame.selected {
   box-shadow: none !important;
 }
 
+/* Printing from the web editor (lib/browserPrint.ts). While a print job is being
+   prepared the document's pages are copied into `.harfsaz-print-root`; on paper
+   that copy is the only thing shown, one sheet per page, so the browser prints
+   the document instead of the application around it. */
+.harfsaz-print-root { display: none; }
+@media print {
+  html.harfsaz-printing, html.harfsaz-printing body { height: auto; background: #fff; }
+  html.harfsaz-printing body > *:not(.harfsaz-print-root) { display: none !important; }
+  html.harfsaz-printing .harfsaz-print-root { display: block; }
+  html.harfsaz-printing .harfsaz-print-root .page {
+    margin: 0; border: 0; border-radius: 0; box-shadow: none; overflow: hidden;
+    break-after: page; break-inside: avoid;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  html.harfsaz-printing .harfsaz-print-root .page:last-child { break-after: auto; }
+  html.harfsaz-printing .harfsaz-print-root .text-frame { box-shadow: none; }
+  html.harfsaz-printing .harfsaz-print-root .text-frame:not(.text-frame--bordered) { border-color: transparent; }
+}
+
 /* Faint margin guide showing the writing area (non-printing, like InPage). */
 .margin-guide {
   position: absolute;

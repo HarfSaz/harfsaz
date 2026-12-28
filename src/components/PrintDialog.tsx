@@ -6,6 +6,7 @@ import { useDoc } from "../lib/store";
 import { useUi } from "../lib/ui";
 import { Select } from "./ui/select";
 import { listPrinters, printFile, isTauri, PrinterInfo } from "../lib/tauri";
+import { printInBrowser } from "../lib/browserPrint";
 import { renderPagesToPdfFile } from "../lib/pdf";
 import { renderPagesToVectorPdf } from "../lib/pdfVector";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
@@ -128,8 +129,10 @@ export function PrintDialog() {
     setStatus(null);
     try {
       if (!isTauri()) {
-        // Browser fallback: native print dialog.
-        window.print();
+        // Browser: its own print dialog, on a clean copy of the pages. Closing
+        // our dialog first keeps it out of the way of the browser's.
+        await printInBrowser({ grayscale: color === "grayscale" });
+        setOpen(false);
         return;
       }
       setStatus(quality === "vector" ? "Rendering vector PDF…" : "Rendering document…");
@@ -165,8 +168,8 @@ export function PrintDialog() {
           </div>
 
           <div className="grid grid-cols-2 gap-x-6 gap-y-4 px-5 py-5">
-            {/* Printer */}
-            <div className="col-span-2">
+            {/* Printer — the browser's print dialog picks it on the web. */}
+            {isTauri() && <div className="col-span-2">
               <Field label="Printer">
                 {printers.length > 0 ? (
                   <Select
@@ -180,11 +183,11 @@ export function PrintDialog() {
                   />
                 ) : (
                   <div className="rounded-md border border-line px-3 py-1.5 text-sm text-ink-soft">
-                    {isTauri() ? "No printers found on this system." : "Printers load in the desktop app."}
+                    No printers found on this system.
                   </div>
                 )}
               </Field>
-            </div>
+            </div>}
 
             {/* Page size */}
             <Field label="Page size">
@@ -225,8 +228,8 @@ export function PrintDialog() {
               />
             </Field>
 
-            {/* Copies */}
-            <Field label="Copies">
+            {/* Copies and page range are chosen in the browser's print dialog on the web. */}
+            {isTauri() && <Field label="Copies">
               <input
                 type="number"
                 min={1}
@@ -235,10 +238,10 @@ export function PrintDialog() {
                 onChange={(e) => setCopies(Math.max(1, Number(e.target.value) || 1))}
                 className="w-full rounded-md border border-line px-3 py-1.5 text-sm outline-none"
               />
-            </Field>
+            </Field>}
 
             {/* Page range */}
-            <Field label="Pages">
+            {isTauri() && <Field label="Pages">
               <div className="flex items-center gap-2">
                 <Select
                   value={rangeMode}
@@ -258,7 +261,7 @@ export function PrintDialog() {
                   />
                 )}
               </div>
-            </Field>
+            </Field>}
 
             {/* Color */}
             <Field label="Color">
@@ -325,7 +328,9 @@ export function PrintDialog() {
             {!error && status && <p className="mb-2 text-xs text-accent-deep">{status}</p>}
             {!error && !status && (
               <p className="mb-3 text-xs text-ink-soft">
-                Choose a printer above; the document is rendered and sent directly.
+                {isTauri()
+                  ? "Choose a printer above; the document is rendered and sent directly."
+                  : "Print opens your browser's print dialog, where you choose the printer, copies and pages. Export PDF downloads the document as a PDF."}
               </p>
             )}
             <div className="flex justify-end gap-2">

@@ -24,6 +24,8 @@ import { TooltipProvider } from "./components/ui/tooltip";
 import { useDoc, useSelectedFrame } from "./lib/store";
 import { useUi } from "./lib/ui";
 import { useShortcuts } from "./lib/shortcuts";
+import { installBrowserPrint } from "./lib/browserPrint";
+import { useEffect } from "react";
 
 export function App() {
   const share = !isTauri() ? new URLSearchParams(window.location.search).get("share") : null;
@@ -34,6 +36,8 @@ export function App() {
 function Editor() {
   const pages = useDoc((s) => s.pages);
   useShortcuts();
+  // The desktop app prints through its own pipeline; only the browser needs this.
+  useEffect(() => (isTauri() ? undefined : installBrowserPrint()), []);
 
   const aiOpen = useUi((s) => s.aiPanelOpen);
   const objectBarOpen = useUi((s) => s.objectBarOpen);
