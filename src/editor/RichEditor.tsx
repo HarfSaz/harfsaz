@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { transliterate } from "./phonetic";
 import { engineNeedsShapedText, paintShapedText } from "./shapedText";
 import { clipboardToLines, escapeHtml, sanitizeStoredHtml } from "./sanitize";
-import { LangCode, Dir } from "../lib/languages";
+import { LangCode, Dir, getLanguage } from "../lib/languages";
 
 /**
  * RTL rich-text editor on a contentEditable div. Supports per-selection
@@ -89,6 +89,7 @@ export function RichEditor({
       (!isFocused && el.innerHTML !== (html ?? ""))
     ) {
       el.innerHTML = html && html.length > 0 ? (sanitizeStoredHtml(html) ?? "") : seedHtml(fallbackText);
+      markEmpty(el);
       initialized.current = true;
       lastEmitted.current = el.innerHTML;
       // Restore caret to the end after a forced reseed so typing can continue.
@@ -104,6 +105,7 @@ export function RichEditor({
     const el = ref.current;
     if (!el) return;
     if (el.dataset.formatting === "true") return;
+    markEmpty(el);
     const html = el.innerHTML;
     if (html === lastEmitted.current) return;
     lastEmitted.current = html;
@@ -205,6 +207,8 @@ export function RichEditor({
       ref={ref}
       className={shapedText ? "text-frame-edit shaped-text" : "text-frame-edit"}
       data-frame-id={frameId}
+      // Greyed "start writing" hint while the frame is empty (global.css).
+      data-placeholder={readOnly ? undefined : getLanguage(lang).writeHint}
       contentEditable={!readOnly}
       role={readOnly ? undefined : "textbox"}
       aria-label={readOnly ? undefined : "Document text"}
@@ -227,6 +231,14 @@ export function RichEditor({
 
 function escape(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/** Flag an editor that holds nothing yet, so the stylesheet can show its hint.
+ *  Set on the element directly: the DOM, not React, owns the editor's content. */
+function markEmpty(el: HTMLElement) {
+  const empty = (el.textContent ?? "").trim() === "" && !el.querySelector("img, table, li, hr");
+  if (empty) el.dataset.empty = "true";
+  else delete el.dataset.empty;
 }
 
 /** Move the caret to the end of a contentEditable element. */

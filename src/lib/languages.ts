@@ -29,6 +29,8 @@ export interface HarfsazLanguage {
   diacritized?: boolean;
   /** Base language code (e.g. "ar" for "ar-h") for AI prompts/grouping. */
   base?: LangCode;
+  /** Shown, greyed, in an empty text frame. It is a hint, never document text. */
+  writeHint: string;
 }
 
 // ── Phonetic maps ──────────────────────────────────────────────────────────
@@ -142,16 +144,16 @@ export const LANGUAGES: HarfsazLanguage[] = [
   // Defaults chosen from research: Nastaliq for Urdu; Amiri (Naskh) for Arabic;
   // Vazirmatn (Persian-tuned, covers Urdu letters) for Persian; Scheherazade
   // (SIL, broad coverage) for Pashto/Sindhi; Frank Ruhl Libre for Hebrew.
-  { code: "ur", label: "Urdu", nativeLabel: "اردو", dir: "rtl", defaultFontKey: "noto-nastaliq", phoneticMap: URDU },
-  { code: "ur-h", label: "Urdu (with aerab)", nativeLabel: "اردو ﹷ", dir: "rtl", defaultFontKey: "noto-nastaliq", phoneticMap: URDU_H, diacritized: true, base: "ur" },
-  { code: "ar", label: "Arabic", nativeLabel: "العربية", dir: "rtl", defaultFontKey: "amiri", phoneticMap: ARABIC },
-  { code: "ar-h", label: "Arabic (diacritized)", nativeLabel: "العربية ﹷ", dir: "rtl", defaultFontKey: "amiri", phoneticMap: ARABIC_H, diacritized: true, base: "ar" },
-  { code: "fa", label: "Persian", nativeLabel: "فارسی", dir: "rtl", defaultFontKey: "vazirmatn", phoneticMap: PERSIAN },
-  { code: "fa-h", label: "Persian (diacritized)", nativeLabel: "فارسی ﹷ", dir: "rtl", defaultFontKey: "vazirmatn", phoneticMap: PERSIAN_H, diacritized: true, base: "fa" },
-  { code: "ps", label: "Pashto", nativeLabel: "پښتو", dir: "rtl", defaultFontKey: "scheherazade", phoneticMap: PASHTO },
-  { code: "sd", label: "Sindhi", nativeLabel: "سنڌي", dir: "rtl", defaultFontKey: "lateef", phoneticMap: SINDHI },
-  { code: "he", label: "Hebrew", nativeLabel: "עברית", dir: "rtl", defaultFontKey: "frank-ruhl", phoneticMap: HEBREW },
-  { code: "en", label: "English", nativeLabel: "English", dir: "ltr", defaultFontKey: "noto-sans-arabic" },
+  { code: "ur", label: "Urdu", nativeLabel: "اردو", dir: "rtl", defaultFontKey: "noto-nastaliq", phoneticMap: URDU, writeHint: "یہاں لکھنا شروع کریں…" },
+  { code: "ur-h", label: "Urdu (with aerab)", nativeLabel: "اردو ﹷ", dir: "rtl", defaultFontKey: "noto-nastaliq", phoneticMap: URDU_H, diacritized: true, base: "ur", writeHint: "یہاں لکھنا شروع کریں…" },
+  { code: "ar", label: "Arabic", nativeLabel: "العربية", dir: "rtl", defaultFontKey: "amiri", phoneticMap: ARABIC, writeHint: "ابدأ الكتابة هنا…" },
+  { code: "ar-h", label: "Arabic (diacritized)", nativeLabel: "العربية ﹷ", dir: "rtl", defaultFontKey: "amiri", phoneticMap: ARABIC_H, diacritized: true, base: "ar", writeHint: "ابدأ الكتابة هنا…" },
+  { code: "fa", label: "Persian", nativeLabel: "فارسی", dir: "rtl", defaultFontKey: "vazirmatn", phoneticMap: PERSIAN, writeHint: "اینجا بنویسید…" },
+  { code: "fa-h", label: "Persian (diacritized)", nativeLabel: "فارسی ﹷ", dir: "rtl", defaultFontKey: "vazirmatn", phoneticMap: PERSIAN_H, diacritized: true, base: "fa", writeHint: "اینجا بنویسید…" },
+  { code: "ps", label: "Pashto", nativeLabel: "پښتو", dir: "rtl", defaultFontKey: "scheherazade", phoneticMap: PASHTO, writeHint: "دلته ولیکئ…" },
+  { code: "sd", label: "Sindhi", nativeLabel: "سنڌي", dir: "rtl", defaultFontKey: "lateef", phoneticMap: SINDHI, writeHint: "هتي لکو…" },
+  { code: "he", label: "Hebrew", nativeLabel: "עברית", dir: "rtl", defaultFontKey: "frank-ruhl", phoneticMap: HEBREW, writeHint: "התחילו לכתוב כאן…" },
+  { code: "en", label: "English", nativeLabel: "English", dir: "ltr", defaultFontKey: "noto-sans-arabic", writeHint: "Start writing here…" },
 ];
 
 export const DEFAULT_LANG: LangCode = "ur";

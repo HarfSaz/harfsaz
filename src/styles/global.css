@@ -353,6 +353,18 @@ button { transition: background-color .15s, color .15s, border-color .15s; }
 .text-frame-edit li::marker { font-variant-numeric: tabular-nums; }
 .text-frame-edit [data-harfsaz-style] { white-space: pre-wrap; }
 
+/* "Start writing" hint in an empty text frame. It is drawn, not typed: it is not
+   part of the document, so it is never saved, exported, printed or counted. */
+.text-frame-edit[data-empty="true"][data-placeholder]::before {
+  content: attr(data-placeholder);
+  /* A zero-height block: it takes no room, so the caret stays on the first
+     line and the hint is drawn exactly where that line's text will go. */
+  display: block; height: 0; overflow: visible;
+  opacity: .32; pointer-events: none; user-select: none; white-space: nowrap;
+  -webkit-text-fill-color: currentcolor;
+}
+body.harfsaz-exporting .text-frame-edit[data-placeholder]::before { content: none; }
+
 /* Shaped-text overlay (editor/shapedText.ts): on webviews that paint Arabic
    script on a flat baseline the editor's own glyphs are hidden and a canvas
    above it paints the same text correctly. Only the glyph fill goes: the caret,

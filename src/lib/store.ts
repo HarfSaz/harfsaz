@@ -185,7 +185,9 @@ function makeFrame(opts?: { fillPage?: boolean }): TextFrame {
     y: fill ? MARGIN : 100,
     width: fill ? A4.width - MARGIN * 2 : 500,
     height: fill ? A4.height - MARGIN * 2 : 240,
-    text: "یہاں اردو متن لکھیں…", // "Write Urdu text here…"
+    // Empty: the "start writing" hint is drawn by the editor (languages.ts
+    // `writeHint`), so it can never be typed after, saved, exported or counted.
+    text: "",
     fontSize: 32,
     fontKey: "noto-nastaliq",
     lang: DEFAULT_LANG,
