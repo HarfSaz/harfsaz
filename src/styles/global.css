@@ -149,8 +149,14 @@ body.harfsaz-exporting .frame-toolbar {
 body.harfsaz-exporting .text-frame,
 body.harfsaz-exporting .text-frame:hover,
 body.harfsaz-exporting .text-frame.selected {
-  border-color: transparent !important;
   box-shadow: none !important;
+}
+/* Only the editor's own outline goes. A border the user gave a frame is part
+   of the document and must survive into the PDF. */
+body.harfsaz-exporting .text-frame:not(.text-frame--bordered),
+body.harfsaz-exporting .text-frame:not(.text-frame--bordered):hover,
+body.harfsaz-exporting .text-frame.selected:not(.text-frame--bordered) {
+  border-color: transparent !important;
 }
 
 /* Printing from the web editor (lib/browserPrint.ts). While a print job is being

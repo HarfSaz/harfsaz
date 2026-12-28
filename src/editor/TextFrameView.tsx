@@ -94,7 +94,7 @@ export function TextFrameView({ pageId, frame }: { pageId: string; frame: TextFr
   if (frame.kind === "image" || frame.kind === "shape") {
     return (
       <div
-        className={`text-frame${selected ? " selected" : ""}`}
+        className={`text-frame${selected ? " selected" : ""}${frame.kind === "image" && frame.borderWidth ? " text-frame--bordered" : ""}`}
         style={{
           left: frame.x,
           top: frame.y,
@@ -145,7 +145,7 @@ export function TextFrameView({ pageId, frame }: { pageId: string; frame: TextFr
   return (
     <div
       className={
-        isPage ? "text-frame text-frame--page" : `text-frame${selected ? " selected" : ""}`
+        isPage ? "text-frame text-frame--page" : `text-frame${selected ? " selected" : ""}${frame.borderWidth ? " text-frame--bordered" : ""}`
       }
       style={{
         left: frame.x,
