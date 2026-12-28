@@ -1,7 +1,7 @@
 {
   "name": "harfsaz",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Harfsaz (حرف ساز) — the first open-source, AI-native desktop editor for Nastaʿlīq & RTL scripts (Urdu · Persian · Arabic)",
   "author": "HarfSaz <info@harfsaz.com>",
