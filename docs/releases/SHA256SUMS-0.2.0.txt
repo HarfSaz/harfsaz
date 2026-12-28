@@ -1,0 +1,4 @@
+ab3cbd3f995d5b7d747c106d099b7ccf9ad0224fcbfd5305f10cda48efbb7425  Harfsaz_0.2.0_aarch64.dmg
+4778090b878e316af1e91ac9730ee3841fada4d23473886ed8c484b6e26f2b36  Harfsaz_0.2.0_amd64.deb
+f5dea3f797b0c874e4a63d86c0eeb0d8e65612834850e58dfbfebefddd0bdead  Harfsaz_0.2.0_arm64.deb
+4e6629f5cfb9abbfc6a3910c63a2f1e8b233814c0368953e6c0cdb8f4373881a  Harfsaz_0.2.0_x64-setup.exe
