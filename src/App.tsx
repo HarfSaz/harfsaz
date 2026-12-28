@@ -103,6 +103,20 @@ function CanvasStage({ pages }: { pages: ReturnType<typeof useDoc.getState>["pag
   const setActivePage = useDoc((s) => s.setActivePage);
   const pageW = pages[0]?.width ?? 794;
 
+  // On a phone, tablet or narrow window the page is wider than the canvas, and
+  // for right-to-left text the part that is cut off is where each line starts.
+  // Follow the window's width until the user sets a zoom themselves.
+  const fitNarrowWindow = useUi((s) => s.fitNarrowWindow);
+  useEffect(() => {
+    const canvas = document.getElementById("document-canvas");
+    if (!canvas) return;
+    const fit = () => fitNarrowWindow(pageW);
+    const observer = new ResizeObserver(fit);
+    observer.observe(canvas);
+    fit();
+    return () => observer.disconnect();
+  }, [pageW, fitNarrowWindow]);
+
   return (
     <div className="canvas-stage flex min-w-full w-max flex-col items-center gap-0 px-8 py-6">
       <div style={{ width: pageW * zoom }}>

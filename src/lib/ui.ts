@@ -34,11 +34,27 @@ interface UiState {
   zoomIn: () => void;
   zoomOut: () => void;
   fitZoom: () => void;
+  /** Shrink the page to the window's width when it would not fit (phones,
+   *  tablets, narrow windows), until the user picks a zoom of their own. */
+  fitNarrowWindow: (pageWidth: number) => void;
 }
 
 const clampZoom = (z: number) => Math.max(0.25, Math.min(2, Math.round(z * 100) / 100));
 
-export const useUi = create<UiState>((set) => ({
+/** The zoom last set automatically. While the zoom still equals it, the user
+ *  has not chosen one, so it may keep following the window. */
+let autoZoom = 1;
+
+/** Zoom at which a page of this width fits the canvas, capped at 100%. A page
+ *  that overflows by a sliver is left alone so opening a side panel does not
+ *  rescale the text. `offsetWidth` is used because it does not change when a
+ *  scrollbar comes and goes, which would otherwise feed back into the zoom. */
+export function narrowWindowZoom(canvasWidth: number, pageWidth: number): number {
+  const fit = (canvasWidth - 64 /* stage padding */ - 18 /* scrollbar */) / pageWidth;
+  return fit >= 0.95 ? 1 : clampZoom(Math.floor(fit * 100) / 100);
+}
+
+export const useUi = create<UiState>((set, get) => ({
   aiPanelOpen: false,
   objectBarOpen: false,
   zoom: 1,
@@ -71,5 +87,13 @@ export const useUi = create<UiState>((set) => ({
     const availableHeight = Math.max(1, canvas.clientHeight - 100);
     const fitted = Math.min(availableWidth / page.width, availableHeight / page.height);
     set({ zoom: clampZoom(Math.floor(fitted * 100) / 100) });
+  },
+  fitNarrowWindow: (pageWidth) => {
+    const canvas = document.getElementById("document-canvas");
+    if (!canvas || canvas.offsetWidth === 0 || pageWidth <= 0) return; // hidden: no width to fit
+    if (get().zoom !== autoZoom) return; // the user chose a zoom; keep it
+    const next = narrowWindowZoom(canvas.offsetWidth, pageWidth);
+    autoZoom = next;
+    if (next !== get().zoom) set({ zoom: next });
   },
 }));
