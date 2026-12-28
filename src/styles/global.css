@@ -124,6 +124,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border: 1px solid var(--accent);
   box-shadow: 0 0 0 3px rgba(154, 107, 63, 0.12);
 }
+/* While a text box or shape is being drawn, the main writing frame lets the
+   pointer through to the page. It covers everything inside the margins, so a
+   drag that began on it used to place the caret instead of drawing anything. */
+.page--creating .text-frame--page { pointer-events: none; }
 /* The main page-writing frame: seamless, no box chrome. */
 .text-frame--page,
 .text-frame--page:hover {

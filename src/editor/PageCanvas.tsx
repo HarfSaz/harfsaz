@@ -73,7 +73,7 @@ export function PageCanvas({ page }: { page: Page }) {
     <div className="page-scroll">
       <div
         ref={pageRef}
-        className="page"
+        className={creating ? "page page--creating" : "page"}
         style={{ width: page.width, height: page.height, cursor: creating ? "crosshair" : "default" }}
         data-page-id={page.id}
         onPointerDown={onPointerDown}
