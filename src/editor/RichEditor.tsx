@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { transliterate } from "./phonetic";
+import { engineNeedsShapedText, paintShapedText } from "./shapedText";
 import { clipboardToLines, escapeHtml, sanitizeStoredHtml } from "./sanitize";
 import { LangCode, Dir } from "../lib/languages";
 
@@ -41,6 +42,25 @@ export function RichEditor({
   const ref = useRef<HTMLDivElement>(null);
   const initialized = useRef(false);
   const lastEmitted = useRef<string | null>(null);
+
+  // Webviews that paint Arabic script on a flat baseline (WebKitGTK, i.e. the
+  // Linux app) get correctly shaped glyphs painted over the editor; its own are
+  // made transparent by the `shaped-text` class. See shapedText.ts.
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const [shapedText, setShapedText] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    void engineNeedsShapedText().then((needed) => {
+      if (mounted && needed) setShapedText(true);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!shapedText || !ref.current || !overlay.current) return;
+    return paintShapedText(ref.current, overlay.current, lang, () => setShapedText(false));
+  }, [shapedText, lang]);
 
   // Make Enter create block elements (<div>) per line instead of <br>. Each line
   // being its own block is what lets per-paragraph alignment (justifyRight/etc.)
@@ -180,9 +200,10 @@ export function RichEditor({
   }, []);
 
   return (
+    <>
     <div
       ref={ref}
-      className="text-frame-edit"
+      className={shapedText ? "text-frame-edit shaped-text" : "text-frame-edit"}
       data-frame-id={frameId}
       contentEditable={!readOnly}
       role={readOnly ? undefined : "textbox"}
@@ -199,6 +220,8 @@ export function RichEditor({
       style={style}
       onInput={emit}
     />
+    {shapedText && <canvas ref={overlay} className="shaped-text-layer" aria-hidden="true" data-html2canvas-ignore="true" />}
+    </>
   );
 }
 

@@ -84,6 +84,39 @@ export function layoutText(
   });
 }
 
+export interface OverlayRun {
+  /** Glyph origins in font units from the run's left edge on the baseline, y up. */
+  glyphs: { id: number; x: number; y: number }[];
+  advance: number;
+  /** The font lacks a glyph for part of the run. */
+  missing: boolean;
+}
+export interface OverlayShape {
+  units_per_em: number;
+  runs: OverlayRun[];
+  /** SVG path data per glyph id, in font units, y down. */
+  outlines: Record<string, string>;
+}
+
+/**
+ * Shape runs of text for the edit-mode glyph overlay (editor/shapedText.ts).
+ * Pass `fontBytes` the first time a font is used; the backend keeps the file.
+ */
+export function shapeOverlay(
+  fontKey: string,
+  fontBytes: Uint8Array | null,
+  lang: string,
+  runs: { text: string; rtl: boolean }[]
+): Promise<OverlayShape> {
+  ensureTauri("Shaping");
+  return invoke<OverlayShape>("shape_overlay", {
+    fontKey,
+    fontBytes: fontBytes ? Array.from(fontBytes) : null,
+    lang,
+    runs,
+  });
+}
+
 // ---- AI ----
 
 /** Window event fired after the desktop AI settings are saved. */

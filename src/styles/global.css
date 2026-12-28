@@ -353,6 +353,15 @@ button { transition: background-color .15s, color .15s, border-color .15s; }
 .text-frame-edit li::marker { font-variant-numeric: tabular-nums; }
 .text-frame-edit [data-harfsaz-style] { white-space: pre-wrap; }
 
+/* Shaped-text overlay (editor/shapedText.ts): on webviews that paint Arabic
+   script on a flat baseline the editor's own glyphs are hidden and a canvas
+   above it paints the same text correctly. Only the glyph fill goes: the caret,
+   selection highlight and underlines keep the text colour, and list markers
+   (plain digits and bullets, which the canvas does not draw) stay visible. */
+.text-frame-edit.shaped-text { -webkit-text-fill-color: transparent; }
+.text-frame-edit.shaped-text li::marker { -webkit-text-fill-color: currentcolor; }
+.shaped-text-layer { position: absolute; pointer-events: none; }
+
 /* Color actions must remain identifiable among quiet toolbar icon buttons. */
 .format-toolbar button.color-trigger { border-color: var(--line); background: var(--surface); }
 

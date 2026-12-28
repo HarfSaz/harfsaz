@@ -9,7 +9,41 @@ mod settings;
 mod shaping;
 
 use ai::{AiRequest, AiResponse};
-use shaping::{RenderLayout, ShapedRun};
+use shaping::{OverlayRequest, OverlayShape, RenderLayout, ShapedRun};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+/// Font files the edit-mode overlay has shaped with, keyed by the frontend's
+/// font key, so a multi-megabyte font crosses the IPC bridge once per session
+/// instead of once per keystroke.
+#[derive(Default)]
+struct OverlayFonts(Mutex<HashMap<String, Arc<Vec<u8>>>>);
+
+/// Shape runs of text for the edit-mode glyph overlay (see `shaping.rs`).
+///
+/// `font_bytes` is sent the first time a font is used. Without it, an unknown
+/// `font_key` fails with "font-not-loaded" and the frontend retries with bytes.
+#[tauri::command]
+fn shape_overlay(
+    fonts: tauri::State<'_, OverlayFonts>,
+    font_key: String,
+    font_bytes: Option<Vec<u8>>,
+    lang: String,
+    runs: Vec<OverlayRequest>,
+) -> Result<OverlayShape, String> {
+    let font = {
+        let mut cache = fonts.0.lock().map_err(|_| "Font cache is unavailable".to_string())?;
+        match font_bytes {
+            Some(bytes) => {
+                let font = Arc::new(bytes);
+                cache.insert(font_key, font.clone());
+                font
+            }
+            None => cache.get(&font_key).cloned().ok_or_else(|| "font-not-loaded".to_string())?,
+        }
+    };
+    shaping::shape_overlay_runs(&font, &lang, &runs)
+}
 
 /// Shape a run of (Urdu) text into positioned glyphs.
 ///
@@ -233,11 +267,13 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .manage(OverlayFonts::default())
         .invoke_handler(tauri::generate_handler![
             account::desktop_account,
             account::desktop_ai,
             shape_text,
             layout_text,
+            shape_overlay,
             ai_task,
             ai_chat,
             ai_proofread_inline,
